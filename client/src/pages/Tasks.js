@@ -54,12 +54,18 @@ function Tasks({ user }) {
     }
   };
 
+  // Challenge 1: callback defined before use in an iterator
+  const sortByPosition = (a, b) => a.position - b.position;
+
+  // Challenge 4: flatten a multi-layered array into a single layer using .reduce()
+  const flattenTaskColumns = (columns) =>
+    Object.values(columns).reduce((flat, columnTasks) => flat.concat(columnTasks), []);
+
   const fetchTasks = async () => {
     setLoading(true);
     try {
       const tasksData = await taskService.getTasks({ projectId: selectedProject });
-      
-      // Organize tasks by status
+
       const organizedTasks = {
         todo: [],
         'in-progress': [],
@@ -67,16 +73,23 @@ function Tasks({ user }) {
         done: []
       };
 
-      tasksData.tasks.forEach(task => {
-        if (organizedTasks[task.status]) {
+      // Challenge 2: chain .filter() then .forEach() on the same array
+      // Challenge 3: use the optional third `array` argument to log total task count once
+      tasksData.tasks
+        .filter(task => organizedTasks[task.status] !== undefined)
+        .forEach((task, _index, array) => {
+          if (_index === 0) {
+            console.log(`Organizing ${array.length} tasks across columns`);
+          }
           organizedTasks[task.status].push(task);
-        }
+        });
+
+      // Challenge 1 in use: sortByPosition callback passed to .sort()
+      Object.keys(organizedTasks).forEach(status => {
+        organizedTasks[status].sort(sortByPosition);
       });
 
-      // Sort tasks by position
-      Object.keys(organizedTasks).forEach(status => {
-        organizedTasks[status].sort((a, b) => a.position - b.position);
-      });
+      console.log('All tasks (flat):', flattenTaskColumns(organizedTasks));
 
       setTasks(organizedTasks);
     } catch (error) {
